@@ -2,7 +2,8 @@
 #
 # Prova le reti note (/multi_secrets.py), poi permette di cambiare rete,
 # aggiungerne una (scansione + tastiera virtuale), eliminarla o reimportare
-# l'elenco da /system/multi_secrets.py. Tiene /secrets.py allineato alla rete in
+# l'elenco da /system/multi_secrets.py. Testi in lang/<codice>.json (lingua.py):
+# inglese di default, la lingua si sceglie dall'ultima voce del menu. Tiene /secrets.py allineato alla rete in
 # uso: le altre app si collegano solo con quello (wifi.connect() senza argomenti).
 # Design: docs/superpowers/specs/2026-10-31-wifi-config-gestione-reti-design.md
 # Uso e file: docs/wifi-config.md
@@ -17,6 +18,7 @@ except OSError:
 
 import network
 
+import lingua as L
 import rete
 import reti
 import ui
@@ -29,11 +31,32 @@ screen.font = font.sins
 TIMEOUT_NOTA = 8000
 TIMEOUT_NUOVA = 15000
 
+# esito del tentativo -> chiave del messaggio in lang/*.json
 MOTIVI = {
-    "password": "Password errata: correggi e riprova",
-    "non_trovata": "Rete non trovata: riprova",
-    "fallita": "Connessione non riuscita: controlla la password",
+    "password": "why_password",
+    "non_trovata": "why_not_found",
+    "fallita": "why_failed",
 }
+
+# lingua dei testi (lang/<codice>.json), salvata con State: inglese di default
+impostazioni = {"lingua": L.PREDEFINITA}
+State.load("wifi_config", impostazioni)
+impostazioni["lingua"] = L.carica(impostazioni["lingua"])
+LINGUE = L.disponibili()
+
+
+def cambia_lingua():
+    codici = [c for c, _ in LINGUE]
+    i = codici.index(impostazioni["lingua"]) if impostazioni["lingua"] in codici else -1
+    impostazioni["lingua"] = L.carica(codici[(i + 1) % len(codici)])
+    State.modify("wifi_config", {"lingua": impostazioni["lingua"]})
+
+
+def nome_lingua():
+    for c, nome in LINGUE:
+        if c == impostazioni["lingua"]:
+            return nome
+    return impostazioni["lingua"]
 
 coll = rete.Collegamento(network)
 rip = Ripetitore((BUTTON_A, BUTTON_C, BUTTON_UP, BUTTON_DOWN))
@@ -123,26 +146,26 @@ def nessuna_riuscita():
 
 # --------------------------------------------------------------- schermate
 def schermata_avviso(ev):
-    ui.titolo("WiFi Config")
+    ui.titolo(L.t("app_title"))
     ui.pannello(16, 46, ui.W - 32, 128)
     if stato_file == "importato":
-        ui.centrato("Reti importate: {}".format(n_importate), 60, ui.OK)
-    ui.centrato("Il file multi_secrets.py sul badge", 88)
-    ui.centrato("non viene piu' usato:", 106)
-    ui.centrato("puoi eliminarlo (Disk Mode).", 124)
-    ui.centrato("Le reti si gestiscono da qui.", 150, ui.DIM)
-    ui.piede("B: continua")
+        ui.centrato(L.t("notice_imported", n_importate), 60, ui.OK)
+    ui.centrato(L.t("notice_1"), 88)
+    ui.centrato(L.t("notice_2"), 106)
+    ui.centrato(L.t("notice_3"), 124)
+    ui.centrato(L.t("notice_4"), 150, ui.DIM)
+    ui.piede(L.t("foot_continue"))
     if BUTTON_B in ev:
         inizia()
 
 
 def schermata_danneggiato(ev):
-    ui.titolo("WiFi Config")
+    ui.titolo(L.t("app_title"))
     ui.pannello(16, 56, ui.W - 32, 100)
-    ui.centrato("Elenco reti danneggiato", 74, ui.ERR)
-    ui.centrato("Usa Reimporta da multi_secrets", 100)
-    ui.centrato("o aggiungi una rete", 118)
-    ui.piede("B: continua")
+    ui.centrato(L.t("damaged_1"), 74, ui.ERR)
+    ui.centrato(L.t("damaged_2"), 100)
+    ui.centrato(L.t("damaged_3"), 118)
+    ui.piede(L.t("foot_continue"))
     if BUTTON_B in ev:
         vai("MENU")
 
@@ -157,11 +180,11 @@ def schermata_prova_note(_ev):
         coll.avvia(S["tentativo"][0], S["tentativo"][1], TIMEOUT_NOTA, ora)
     tot = len(note)
     pos = tot - len(S["coda"])
-    ui.titolo("WiFi Config")
-    ui.centrato("Connessione alle reti note...", 70)
-    ui.centrato("Rete {}/{}: {}".format(pos, tot, S["tentativo"][0]), 92, ui.DIM)
+    ui.titolo(L.t("app_title"))
+    ui.centrato(L.t("trying"), 70)
+    ui.centrato(ui.tronca(L.t("trying_n", pos, tot, S["tentativo"][0]), 300), 92, ui.DIM)
     ui.spinner(ui.W // 2, 150, ora)
-    ui.piede("HOME: torna al menu")
+    ui.piede(L.t("foot_home"))
     esito = coll.esito(ora)
     if esito == "ok":
         riuscita(*S["tentativo"])
@@ -170,15 +193,15 @@ def schermata_prova_note(_ev):
 
 
 def schermata_nessuna(ev):
-    voci = ["Si, cerca le reti", "Gestisci reti note", "No"]
-    ui.titolo("WiFi Config")
+    voci = [L.t("none_scan"), L.t("none_manage"), L.t("no")]
+    ui.titolo(L.t("app_title"))
     if note:
-        ui.centrato("Nessuna rete nota ha risposto", 58, ui.ERR)
+        ui.centrato(L.t("none_failed"), 58, ui.ERR)
     else:
-        ui.centrato("Nessuna rete salvata", 58, ui.ERR)
-    ui.centrato("Vuoi aggiungere una nuova rete?", 84)
+        ui.centrato(L.t("none_saved"), 58, ui.ERR)
+    ui.centrato(L.t("none_ask"), 84)
     ui.menu(110, voci, S["sel"])
-    ui.piede("SU/GIU scegli   B conferma")
+    ui.piede(L.t("foot_choose"))
     S["sel"] = scorri(ev, S["sel"], len(voci))
     if BUTTON_B in ev:
         if S["sel"] == 0:
@@ -220,8 +243,8 @@ def esci_aggiunta():
 
 
 def schermata_scansione(_ev):
-    ui.titolo("Aggiungi rete")
-    ui.centrato("Ricerca reti WiFi...", 80)
+    ui.titolo(L.t("add_title"))
+    ui.centrato(L.t("scanning"), 80)
     ui.spinner(ui.W // 2, 135, badge.ticks)
     if not S["avviato"]:
         S["avviato"] = True  # prima si disegna lo spinner, la scansione blocca
@@ -239,9 +262,9 @@ def schermata_scansione(_ev):
 def schermata_elenco(ev):
     elenco = S["elenco"]
     n = len(elenco)
-    ui.titolo("Aggiungi rete", "{} reti".format(n))
+    ui.titolo(L.t("add_title"), L.t("n_found", n))
     if not n:
-        ui.centrato("Nessuna rete trovata", 90, ui.DIM)
+        ui.centrato(L.t("none_found"), 90, ui.DIM)
     top = ui.finestra(S["sel"], n)
     y = 36
     for i in range(top, min(n, top + ui.RIGHE_LISTA)):
@@ -254,13 +277,13 @@ def schermata_elenco(ev):
         if r["nota"]:
             ui.stella(ui.W - 46, y + 4, ui.SEL_TXT if on else ui.SEL)
         if r["aperta"]:
-            ui.scritta_destra("aperta", y + 6, ui.SEL_TXT if on else ui.OK, 62)
+            ui.scritta_destra(L.t("open"), y + 6, ui.SEL_TXT if on else ui.OK, 62)
         else:
             ui.lucchetto(ui.W - 28, y + 4, fg)
         y += 25
     if S["msg"]:
         ui.centrato(S["msg"], ui.H - 32, ui.ERR)
-    ui.piede("B scegli   A indietro   C ripeti ricerca")
+    ui.piede(L.t("foot_list"))
     S["sel"] = scorri(ev, S["sel"], n)
     if BUTTON_A in ev:
         esci_aggiunta()
@@ -277,7 +300,7 @@ def schermata_elenco(ev):
             S["tastiera"] = Tastiera(password_nota(r["ssid"]) if r["nota"] else "")
             S["tastiera"].ssid = r["ssid"]
             if r["nota"]:
-                S["msg"], S["msg_col"] = "Password salvata: OK per provarla", ui.ACC
+                S["msg"], S["msg_col"] = L.t("saved_password"), ui.ACC
             vai("TASTIERA")
 
 
@@ -296,7 +319,7 @@ def schermata_tastiera(ev):
             esito = t.premi()
             S["msg"] = None
             if esito == "corta":
-                S["msg"], S["msg_col"] = "Servono almeno 8 caratteri", ui.SEL
+                S["msg"], S["msg_col"] = L.t("too_short"), ui.SEL
             elif esito == "ok":
                 prova_nuova(t.ssid, t.testo)
                 return
@@ -319,52 +342,55 @@ def schermata_prova_nuova(_ev):
         S["avviato"] = True
         S["connessa"] = None
         coll.avvia(ssid, password, TIMEOUT_NUOVA, ora)
-    ui.titolo("Connessione", ui.tronca(ssid, 190))
-    ui.centrato("Prova della password..." if password else "Collegamento alla rete aperta...", 80)
+    ui.titolo(L.t("conn_title"), ui.tronca(ssid, 190))
+    ui.centrato(L.t("trying_password") if password else L.t("joining_open"), 80)
     ui.spinner(ui.W // 2, 135, ora)
-    ui.piede("attendere fino a 15 s")
+    ui.piede(L.t("foot_wait"))
     esito = coll.esito(ora)
     if esito == "ok":
         riuscita(ssid, password)
     elif esito is not None:
         if not password:
-            S["msg"] = "Connessione non riuscita"
+            S["msg"] = L.t("conn_failed")
             vai("ELENCO", S["sel_elenco"])
         else:
-            S["msg"], S["msg_col"] = MOTIVI[esito], ui.ERR
+            S["msg"], S["msg_col"] = L.t(MOTIVI[esito]), ui.ERR
             vai("TASTIERA")
 
 
 # ---- menu e reti note
 def schermata_menu(ev):
     connesso = coll.connesso() and S["connessa"] is not None
-    ui.titolo("WiFi Config")
+    ui.titolo(L.t("app_title"))
     ui.pannello(10, 38, ui.W - 20, 50, 8)
     if connesso:
         ui.pallino(30, 63, ui.OK)
         screen.pen = ui.TXT
-        screen.text(ui.tronca("Connesso a {}".format(S["connessa"][0]), 214), 46, 48)
+        screen.text(ui.tronca(L.t("connected_to", S["connessa"][0]), 214), 46, 48)
         screen.pen = ui.DIM
         screen.text("IP {}".format(coll.ip() or "?"), 46, 66)
         try:
             ui.segnale(ui.W - 40, 56, rete.livello(coll.wlan.status("rssi")))
         except Exception:  # noqa: BLE001 - the signal icon is optional
             pass
-        voci = ["Cambia rete"]
+        voci = [L.t("menu_change")]
     else:
         ui.pallino(30, 63, ui.ERR)
         screen.pen = ui.TXT
-        screen.text("Non connesso", 46, 48)
+        screen.text(L.t("not_connected"), 46, 48)
         screen.pen = ui.DIM
-        screen.text("Nessuna rete nota ha risposto" if note else "Nessuna rete salvata", 46, 66)
-        voci = ["Collega a una rete nota"]
-    voci += ["Aggiungi rete", "Elimina rete", "Reimporta da multi_secrets"]
-    ui.menu(98, voci, S["sel"])
-    ui.piede("HOME: torna al menu")
+        screen.text(L.t("none_failed") if note else L.t("none_saved"), 46, 66)
+        voci = [L.t("menu_join")]
+    voci += [L.t("menu_add"), L.t("menu_delete"), L.t("menu_reimport"),
+             L.t("menu_language", nome_lingua())]
+    ui.menu(98, voci, S["sel"], 20)  # 5 voci: righe da 20 px, sopra il piede
+    ui.piede(L.t("foot_home"))
     S["sel"] = scorri(ev, S["sel"], len(voci))
     if BUTTON_B in ev:
-        if S["sel"] in (0, 2) and not note:
-            mostra(["Nessuna rete salvata"], ui.DIM, "MENU")
+        if S["sel"] == 4:
+            cambia_lingua()
+        elif S["sel"] in (0, 2) and not note:
+            mostra([L.t("none_saved")], ui.DIM, "MENU")
         elif S["sel"] == 0:
             S["modo_note"] = "cambia"
             vai("SCEGLI_NOTA")
@@ -380,8 +406,8 @@ def schermata_menu(ev):
 def schermata_scegli_nota(ev):
     if not S["scansione_fatta"]:
         # primo frame: messaggio, poi scansione (blocca) per le barre del segnale
-        ui.titolo("Reti note")
-        ui.centrato("Ricerca reti WiFi...", 80)
+        ui.titolo(L.t("known_title"))
+        ui.centrato(L.t("scanning"), 80)
         ui.spinner(ui.W // 2, 135, badge.ticks)
         if S["avviato"]:
             if not (S["connessa"] and coll.connesso()):
@@ -398,9 +424,9 @@ def schermata_scegli_nota(ev):
     cambia = S["modo_note"] == "cambia"
     connesso = coll.connesso() and S["connessa"] is not None
     in_uso = S["connessa"][0] if connesso else None
-    titolo = ("Cambia rete" if connesso else "Collega a una rete") if cambia else "Elimina rete"
+    titolo = (L.t("change_title") if connesso else L.t("join_title")) if cambia else L.t("delete_title")
     n = len(note)
-    ui.titolo(titolo, "{} note".format(n))
+    ui.titolo(titolo, L.t("n_known", n))
     top = ui.finestra(S["sel"], n)
     y = 38
     for i in range(top, min(n, top + ui.RIGHE_LISTA)):
@@ -411,11 +437,11 @@ def schermata_scegli_nota(ev):
         screen.pen = fg
         screen.text(ui.tronca(ssid, 170), 36, y + 6)
         if ssid == in_uso:
-            ui.scritta_destra("in uso", y + 6, ui.SEL_TXT if on else ui.OK)
+            ui.scritta_destra(L.t("in_use"), y + 6, ui.SEL_TXT if on else ui.OK)
         elif ssid not in S["visibili"]:
-            ui.scritta_destra("non visibile", y + 6, ui.SEL_TXT if on else ui.DIM)
+            ui.scritta_destra(L.t("not_visible"), y + 6, ui.SEL_TXT if on else ui.DIM)
         y += 26
-    ui.piede(("B collega" if cambia else "B elimina") + "   A indietro")
+    ui.piede(L.t("foot_join") if cambia else L.t("foot_delete"))
     S["sel"] = scorri(ev, S["sel"], n)
     if BUTTON_A in ev:
         vai("MENU")
@@ -437,8 +463,8 @@ def schermata_prova_cambio(_ev):
         S["avviato"] = True
         S["connessa"] = None
         coll.avvia(ssid, password, TIMEOUT_NOTA, ora)
-    ui.titolo("Connessione", ui.tronca(ssid, 190))
-    ui.centrato(ui.tronca("Collegamento a {}...".format(ssid), 300), 80)
+    ui.titolo(L.t("conn_title"), ui.tronca(ssid, 190))
+    ui.centrato(ui.tronca(L.t("joining", ssid), 300), 80)
     ui.spinner(ui.W // 2, 135, ora)
     esito = coll.esito(ora)
     if esito == "ok":
@@ -447,7 +473,7 @@ def schermata_prova_cambio(_ev):
         poi = "RITORNO" if S["precedente"] else "MENU"
         if S["precedente"]:
             S["tentativo"] = S["precedente"]
-        mostra([ui.tronca("Connessione a {}".format(ssid), 270), "non riuscita"], ui.ERR, poi)
+        mostra([ui.tronca(L.t("conn_to", ssid), 270), L.t("failed")], ui.ERR, poi)
 
 
 def schermata_ritorno(_ev):
@@ -456,8 +482,8 @@ def schermata_ritorno(_ev):
     if not S["avviato"]:
         S["avviato"] = True
         coll.avvia(ssid, password, TIMEOUT_NOTA, ora)
-    ui.titolo("WiFi Config")
-    ui.centrato(ui.tronca("Ritorno a {}...".format(ssid), 300), 80)
+    ui.titolo(L.t("app_title"))
+    ui.centrato(ui.tronca(L.t("returning", ssid), 300), 80)
     ui.spinner(ui.W // 2, 135, ora)
     esito = coll.esito(ora)
     if esito == "ok":
@@ -469,13 +495,13 @@ def schermata_ritorno(_ev):
 
 def schermata_conferma_elimina(ev):
     ssid = S["da_eliminare"]
-    ui.titolo("Elimina rete")
+    ui.titolo(L.t("delete_title"))
     ui.pannello(30, 60, ui.W - 60, 110)
-    ui.centrato("Eliminare la rete", 74)
+    ui.centrato(L.t("delete_ask"), 74)
     ui.centrato(ui.tronca('"{}"?'.format(ssid), 240), 94, ui.SEL)
-    ui.centrato("La password salvata verra' persa", 116, ui.DIM)
-    ui.pulsanti(140, ["No", "Si, elimina"], S["sel"])
-    ui.piede("A/C scegli   B conferma")
+    ui.centrato(L.t("delete_lost"), 116, ui.DIM)
+    ui.pulsanti(140, [L.t("no"), L.t("delete_yes")], S["sel"])
+    ui.piede(L.t("foot_ac"))
     if BUTTON_A in ev or BUTTON_C in ev:
         S["sel"] = 1 - S["sel"]
     if BUTTON_B in ev:
@@ -505,17 +531,17 @@ def elimina(ssid):
             reti.allinea_secrets(*S["connessa"])
         else:
             reti.svuota_secrets()
-    mostra([ui.tronca('"{}"'.format(ssid), 270), "eliminata"], ui.OK, "MENU")
+    mostra([ui.tronca('"{}"'.format(ssid), 270), L.t("deleted")], ui.OK, "MENU")
 
 
 def schermata_conferma_reimporta(ev):
-    ui.titolo("Reimporta reti")
+    ui.titolo(L.t("reimport_title"))
     ui.pannello(20, 50, ui.W - 40, 120)
-    ui.centrato("Le reti salvate sul badge", 66)
-    ui.centrato("verranno sostituite da quelle", 84)
-    ui.centrato("del file multi_secrets.py", 102)
-    ui.pulsanti(136, ["No", "Si, reimporta"], S["sel"], 100, 116)
-    ui.piede("A/C scegli   B conferma")
+    ui.centrato(L.t("reimport_1"), 66)
+    ui.centrato(L.t("reimport_2"), 84)
+    ui.centrato(L.t("reimport_3"), 102)
+    ui.pulsanti(136, [L.t("no"), L.t("reimport_yes")], S["sel"], 100, 116)
+    ui.piede(L.t("foot_ac"))
     if BUTTON_A in ev or BUTTON_C in ev:
         S["sel"] = 1 - S["sel"]
     if BUTTON_B in ev:
@@ -525,30 +551,30 @@ def schermata_conferma_reimporta(ev):
         global note
         nuove = reti.reimporta()
         if nuove is None:
-            mostra(["multi_secrets.py assente", "o illeggibile: niente cambia"], ui.ERR, "MENU")
+            mostra([L.t("reimport_missing_1"), L.t("reimport_missing_2")], ui.ERR, "MENU")
         else:
             note = nuove
-            mostra(["Reti importate: {}".format(len(note))], ui.OK, "MENU")
+            mostra([L.t("notice_imported", len(note))], ui.OK, "MENU")
 
 
 def schermata_messaggio(ev):
     righe, colore, poi = S["messaggio"]
-    ui.titolo("WiFi Config")
+    ui.titolo(L.t("app_title"))
     ui.pannello(16, 70, ui.W - 32, 30 + 18 * len(righe))
     for i, r in enumerate(righe):
         ui.centrato(r, 86 + 18 * i, colore if i == 0 else ui.TXT)
-    ui.piede("B: continua")
+    ui.piede(L.t("foot_continue"))
     if BUTTON_B in ev:
         vai(poi)
 
 
 def schermata_non_connesso(_ev):
-    ui.titolo("WiFi Config")
+    ui.titolo(L.t("app_title"))
     ui.pannello(10, 60, ui.W - 20, 70, 8)
     ui.pallino(30, 95, ui.ERR)
-    ui.centrato("WiFi non connesso", 80)
-    ui.centrato("Riapri WiFi Config per riprovare", 102, ui.DIM)
-    ui.piede("HOME: torna al menu")
+    ui.centrato(L.t("offline_1"), 80)
+    ui.centrato(L.t("offline_2"), 102, ui.DIM)
+    ui.piede(L.t("foot_home"))
 
 
 SCHERMATE = {
