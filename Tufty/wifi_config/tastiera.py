@@ -15,6 +15,8 @@ RIGHE = [
     "()[]{}<>,'\"~^",
 ]
 SPECIALI = ["spazio", "\\", "|", "`", "Canc", "OK", "Annulla"]
+# nomi interni dei tasti speciali -> chiave del testo mostrato (lang/*.json)
+_ETICHETTA = {"spazio": "key_space", "Canc": "key_del", "OK": "key_ok", "Annulla": "key_cancel"}
 _TESTO_SPECIALE = {"spazio": " ", "\\": "\\", "|": "|", "`": "`"}
 
 MIN_LEN = 8
@@ -83,14 +85,15 @@ class Tastiera:
         return None
 
     def disegna(self, ssid, messaggio=None, colore=None):
+        import lingua as L
         import ui
         scr = screen  # noqa: F821 - builtin Badgeware
-        ui.titolo("Password", ui.tronca(ssid, 190))
+        ui.titolo(L.t("kb_title"), ui.tronca(ssid, 190))
 
         # campo password in chiaro, si mostra la parte finale se non ci sta
         scr.pen = ui.PANEL
         scr.shape(shape.rounded_rectangle(10, 36, W - 20, 22, 6))  # noqa: F821
-        conteggio = "{} car.".format(len(self.testo))
+        conteggio = L.t("kb_chars", len(self.testo))
         spazio = W - 36 - ui.larghezza(conteggio) - 12
         visibile = self.testo
         while visibile and ui.larghezza(visibile + "_") > spazio:
@@ -107,7 +110,7 @@ class Tastiera:
             scr.text(messaggio, 12, 63)
         else:
             scr.pen = ui.DIM
-            scr.text("A/C sx-dx  SU/GIU riga  B scrivi", 12, 63)
+            scr.text(L.t("kb_help"), 12, 63)
 
         for r, caratteri in enumerate(RIGHE):
             for c, ch in enumerate(caratteri):
@@ -130,7 +133,8 @@ class Tastiera:
             scr.pen = ui.SEL if sel else base
             scr.shape(shape.rounded_rectangle(SPECIALI_X[i], y, SPECIALI_W[i], CELLA_H + 1, 4))  # noqa: F821
             scr.pen = ui.SEL_TXT if sel else ui.TXT
-            scr.text(etichetta, SPECIALI_X[i] + (SPECIALI_W[i] - ui.larghezza(etichetta)) // 2, y + 4)
+            testo = L.t(_ETICHETTA[etichetta]) if etichetta in _ETICHETTA else etichetta
+            scr.text(testo, SPECIALI_X[i] + (SPECIALI_W[i] - ui.larghezza(testo)) // 2, y + 4)
 
 
 class Ripetitore:

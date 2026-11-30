@@ -6,7 +6,8 @@ password on an on-screen keyboard, and keep a list of known networks. No need to
 
 ![WiFi Config: connected menu, network scan, virtual keyboard](https://raw.githubusercontent.com/carlopug/tufty2350-apps/main/docs/images/wifi_config.png)
 
-The on-screen texts are in Italian.
+The interface is in **English** by default; the last entry of the menu switches to
+**Italian**, and the choice is saved on the badge.
 
 ## What it does
 
@@ -38,6 +39,14 @@ The on-screen texts are in Italian.
    network in your `secrets.py`, or lets you scan.
 
 Passwords are stored in plain text on the badge, like the firmware's own `secrets.py`.
+
+## Adding a language
+
+Copy `lang/en.json` to `lang/<code>.json`, translate the values (keep the keys and the `%s` /
+`%d` placeholders) and set `"_name"` to the language's own name: it shows up in the menu by
+itself, and missing keys fall back to English. The test that checks keys and placeholders
+is `dev_checks/check_wifi_config.py` in
+[tufty2350-apps](https://github.com/carlopug/tufty2350-apps).
 
 ## More
 
