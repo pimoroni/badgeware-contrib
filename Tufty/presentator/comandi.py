@@ -311,7 +311,8 @@ def _compila_passi(passi):
         if not isinstance(p, list) or len(p) != 2:
             raise _errore("ce_step_pair", n)
         tipo, valore = p
-        tipo = _ALIAS.get(tipo, tipo)
+        if isinstance(tipo, str):  # una lista o un oggetto come tipo: errore, non TypeError
+            tipo = _ALIAS.get(tipo, tipo)
         if tipo == "pausa":
             if not isinstance(valore, int):
                 raise _errore("ce_step_pause", n)
