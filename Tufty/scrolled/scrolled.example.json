@@ -1,0 +1,41 @@
+{
+  "language": "en",
+  "start": 1,
+  "network": {"utc_offset": 1, "dst": "eu"},
+  "defaults": {
+    "led": {"shape": "round", "pitch": 5, "off_color": "#141414"},
+    "font": "yesterday"
+  },
+  "slots": [
+    {"mode": "text", "text": "SCROLLED", "speed": 25, "moving_gradient": true},
+    {"mode": "text", "text": "HELLO MAKERS! [smile]", "speed": 30,
+     "colors": ["#7dffb0", "#4dd6ff"], "effect": "wave"},
+    {"mode": "text", "text": "[coffee] THE LAB IS OPEN [coffee]", "speed": 20, "colors": ["#ffb000"]},
+    {"mode": "text", "text": "OPEN", "direction": "static", "effect": "bounce",
+     "colors": ["#ffd23f", "#ff5e7e", "#b388ff", "#4dd6ff"], "moving_gradient": true},
+    {"mode": "text", "text": "MADE WITH [heart] AND MICROPYTHON", "direction": "ltr", "speed": 35,
+     "colors": ["#c6ff4d", "#4dd6ff"], "led": {"shape": "square", "pitch": 6}},
+    {"mode": "clock", "h24": true, "seconds": false, "colors": ["#4cd2ff"],
+     "led": {"pitch": 4}},
+    {"mode": "countdown", "duration": "00:30", "end_message": "ZERO!", "led": {"pitch": 4}},
+    {"mode": "count", "start": 0, "up": true, "colors": ["#ffffff"], "led": {"pitch": 4}},
+    {"mode": "pixelart",
+     "rows": [
+       "..RR...RR..",
+       ".RRRR.RRRR.",
+       "RRRRRRRRRRR",
+       "RRRRRRRRRRR",
+       ".RRRRRRRRR.",
+       "..RRRRRRR..",
+       "...RRRRR...",
+       "....RRR....",
+       ".....R....."
+     ],
+     "palette": {"R": "#ff2040"}},
+    {"mode": "feed", "source": "weather", "lat": 41.89, "lon": 12.48, "name": "ROMA",
+     "colors": ["#ffd23f", "#4dd6ff"]},
+    {"mode": "feed", "source": "exchange", "from": "EUR", "to": "USD", "colors": ["#7dffb0"]},
+    {"mode": "feed", "source": "url", "url": "https://api.github.com/zen", "every": 600,
+     "colors": ["#ff9f6b", "#b388ff"], "moving_gradient": true}
+  ]
+}
